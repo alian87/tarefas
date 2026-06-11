@@ -1,0 +1,15 @@
+# Banco de dados local
+data/*.db
+
+# Uploads e logs gerados em runtime
+storage/uploads/**
+!storage/uploads/.gitkeep
+storage/logs/*.log
+
+# Sistema operacional / IDE
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*.swo
