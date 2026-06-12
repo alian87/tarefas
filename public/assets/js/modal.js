@@ -1,7 +1,9 @@
 const TaskModal = {
     modal: null,
+    onSaved: null,
 
-    init() {
+    init(options = {}) {
+        this.onSaved = options.onSaved || null;
         this.modal = document.getElementById('task-modal');
 
         this.modal.querySelectorAll('.modal-close, .modal__backdrop').forEach(el => {
@@ -96,7 +98,7 @@ const TaskModal = {
             await API.updateTask(id, data);
             showToast('Tarefa salva.');
             this.close();
-            await Kanban.load();
+            await this.refresh();
         } catch (err) {
             handleError(err);
         }
@@ -109,9 +111,17 @@ const TaskModal = {
             await API.deleteTask(id);
             showToast('Tarefa excluída.');
             this.close();
-            await Kanban.load();
+            await this.refresh();
         } catch (err) {
             handleError(err);
+        }
+    },
+
+    async refresh() {
+        if (this.onSaved) {
+            await this.onSaved();
+        } else if (typeof Kanban !== 'undefined' && document.getElementById('btn-add-project')) {
+            await Kanban.load();
         }
     },
 
@@ -171,17 +181,24 @@ const ColumnModal = {
     },
 
     open(column = null) {
+        const finishedCheckbox = document.getElementById('column-is-finished');
         if (column) {
             document.getElementById('column-modal-title').textContent = 'Editar coluna';
             document.getElementById('column-id').value = column.id;
             document.getElementById('column-name').value = column.name;
             this.selectColor(column.color);
+            if (finishedCheckbox) {
+                finishedCheckbox.checked = !!column.is_finished;
+            }
             document.getElementById('column-delete').hidden = false;
         } else {
             document.getElementById('column-modal-title').textContent = 'Nova coluna';
             document.getElementById('column-id').value = '';
             document.getElementById('column-name').value = '';
             this.selectColor('#3498DB');
+            if (finishedCheckbox) {
+                finishedCheckbox.checked = false;
+            }
             document.getElementById('column-delete').hidden = true;
         }
         this.modal.classList.add('modal--open');
@@ -191,6 +208,8 @@ const ColumnModal = {
         const id = document.getElementById('column-id').value;
         const name = document.getElementById('column-name').value.trim();
         const color = this.selectedColor;
+        const finishedCheckbox = document.getElementById('column-is-finished');
+        const isFinished = finishedCheckbox ? finishedCheckbox.checked : false;
 
         if (!name) {
             showToast('O nome é obrigatório.', true);
@@ -199,10 +218,10 @@ const ColumnModal = {
 
         try {
             if (id) {
-                await API.updateColumn(id, { name, color });
+                await API.updateColumn(id, { name, color, is_finished: isFinished });
                 showToast('Coluna atualizada.');
             } else {
-                await API.createColumn({ name, color });
+                await API.createColumn({ name, color, is_finished: isFinished });
                 showToast('Coluna criada.');
             }
             this.close();

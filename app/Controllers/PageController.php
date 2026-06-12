@@ -12,6 +12,11 @@ class PageController
         require APP_PATH . '/Views/archived.php';
     }
 
+    public static function finished(): void
+    {
+        require APP_PATH . '/Views/finished.php';
+    }
+
     public static function columns(): void
     {
         require APP_PATH . '/Views/columns.php';

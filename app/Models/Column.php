@@ -24,51 +24,83 @@ class Column
         return (int) $stmt->fetchColumn();
     }
 
+    public static function isFinished(int $columnId): bool
+    {
+        $col = self::find($columnId);
+        return $col && (int) ($col['is_finished'] ?? 0) === 1;
+    }
+
+    public static function getFinishedColumnId(): ?int
+    {
+        $row = self::db()->query(
+            'SELECT id FROM columns WHERE is_finished = 1 ORDER BY position ASC, id ASC LIMIT 1'
+        )->fetch();
+        return $row ? (int) $row['id'] : null;
+    }
+
+    public static function getFirstActiveId(): ?int
+    {
+        $row = self::db()->query(
+            'SELECT id FROM columns WHERE is_finished = 0 ORDER BY position ASC, id ASC LIMIT 1'
+        )->fetch();
+        return $row ? (int) $row['id'] : null;
+    }
+
+    private static function formatColumn(array $col, bool $withProjects = false): array
+    {
+        $id = (int) $col['id'];
+        $data = [
+            'id' => $id,
+            'name' => $col['name'],
+            'color' => $col['color'],
+            'position' => (int) $col['position'],
+            'is_finished' => (int) ($col['is_finished'] ?? 0) === 1,
+            'created_at' => $col['created_at'],
+        ];
+
+        if ($withProjects) {
+            $data['projects'] = Project::findByColumn($id);
+        } else {
+            $data['project_count'] = self::projectCount($id);
+        }
+
+        return $data;
+    }
+
     public static function all(): array
     {
         $stmt = self::db()->query('SELECT * FROM columns ORDER BY position ASC, id ASC');
-
-        return array_map(function ($col) {
-            $id = (int) $col['id'];
-            return [
-                'id' => $id,
-                'name' => $col['name'],
-                'color' => $col['color'],
-                'position' => (int) $col['position'],
-                'created_at' => $col['created_at'],
-                'project_count' => self::projectCount($id),
-            ];
-        }, $stmt->fetchAll());
+        return array_map(fn($col) => self::formatColumn($col), $stmt->fetchAll());
     }
 
-    public static function allWithProjects(bool $onlyWithProjects = true): array
+    public static function allWithProjects(bool $onlyWithProjects = true, ?bool $finishedOnly = false): array
     {
         $stmt = self::db()->query('SELECT * FROM columns ORDER BY position ASC, id ASC');
         $columns = $stmt->fetchAll();
         $result = [];
 
         foreach ($columns as $col) {
-            $id = (int) $col['id'];
-            $projects = Project::findByColumn($id);
+            $isFinished = (int) ($col['is_finished'] ?? 0) === 1;
 
-            if ($onlyWithProjects && count($projects) === 0) {
+            if ($finishedOnly === false && $isFinished) {
+                continue;
+            }
+            if ($finishedOnly === true && !$isFinished) {
                 continue;
             }
 
-            $result[] = [
-                'id' => $id,
-                'name' => $col['name'],
-                'color' => $col['color'],
-                'position' => (int) $col['position'],
-                'created_at' => $col['created_at'],
-                'projects' => $projects,
-            ];
+            $formatted = self::formatColumn($col, true);
+            if ($onlyWithProjects && count($formatted['projects']) === 0) {
+                continue;
+            }
+
+            $result[] = $formatted;
         }
 
         return $result;
     }
 
-    public static function create(string $name, string $color): array
+    public static function create(string $name, string $color, bool $isFinished = false): array
     {
         $name = requireName($name);
         $color = self::sanitizeColor($color);
@@ -77,19 +109,11 @@ class Column
         $position = (int) $stmt->fetchColumn();
 
         $stmt = self::db()->prepare(
-            'INSERT INTO columns (name, color, position, created_at) VALUES (?, ?, ?, ?)'
+            'INSERT INTO columns (name, color, position, is_finished, created_at) VALUES (?, ?, ?, ?, ?)'
         );
-        $stmt->execute([$name, $color, $position, now()]);
+        $stmt->execute([$name, $color, $position, $isFinished ? 1 : 0, now()]);
 
-        $col = self::find((int) self::db()->lastInsertId());
-        return [
-            'id' => (int) $col['id'],
-            'name' => $col['name'],
-            'color' => $col['color'],
-            'position' => (int) $col['position'],
-            'created_at' => $col['created_at'],
-            'projects' => [],
-        ];
+        return self::formatColumn(self::find((int) self::db()->lastInsertId()), true);
     }
 
     public static function update(int $id, array $data): ?array
@@ -105,19 +129,14 @@ class Column
         }
 
         $color = isset($data['color']) ? self::sanitizeColor($data['color']) : $col['color'];
+        $isFinished = array_key_exists('is_finished', $data)
+            ? (!empty($data['is_finished']) ? 1 : 0)
+            : (int) ($col['is_finished'] ?? 0);
 
-        $stmt = self::db()->prepare('UPDATE columns SET name = ?, color = ? WHERE id = ?');
-        $stmt->execute([$name, $color, $id]);
+        $stmt = self::db()->prepare('UPDATE columns SET name = ?, color = ?, is_finished = ? WHERE id = ?');
+        $stmt->execute([$name, $color, $isFinished, $id]);
 
-        $updated = self::find($id);
-        return [
-            'id' => (int) $updated['id'],
-            'name' => $updated['name'],
-            'color' => $updated['color'],
-            'position' => (int) $updated['position'],
-            'created_at' => $updated['created_at'],
-            'projects' => Project::findByColumn($id),
-        ];
+        return self::formatColumn(self::find($id), true);
     }
 
     public static function reorder(array $order): void
@@ -150,8 +169,7 @@ class Column
 
     public static function getFirstId(): ?int
     {
-        $row = self::db()->query('SELECT id FROM columns ORDER BY position ASC LIMIT 1')->fetch();
-        return $row ? (int) $row['id'] : null;
+        return self::getFirstActiveId() ?? self::getFinishedColumnId();
     }
 
     private static function sanitizeColor(string $color): string

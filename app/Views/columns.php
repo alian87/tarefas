@@ -12,7 +12,7 @@ ob_start();
 
 <main class="columns-page">
     <p class="columns-page__hint">
-        Cadastre as colunas do Kanban aqui. No quadro principal aparecem apenas colunas que possuem projetos.
+        Cadastre as colunas do Kanban aqui. Colunas de finalizados não aparecem no quadro principal — seus projetos ficam na tela Finalizados.
     </p>
     <div id="columns-list" class="columns-list"></div>
     <p id="columns-empty" class="empty-state" hidden>Nenhuma coluna cadastrada. Clique em "+ Nova coluna" para começar.</p>
@@ -41,6 +41,11 @@ ob_start();
                 </label>
                 <div class="color-preview" id="color-preview"></div>
             </div>
+            <label class="field field--checkbox">
+                <input type="checkbox" id="column-is-finished">
+                <span>Coluna de projetos finalizados</span>
+            </label>
+            <p class="field-hint">Projetos com todas as tarefas concluídas vão para esta coluna e aparecem na tela Finalizados.</p>
             <div class="modal__footer">
                 <button type="button" class="btn btn--danger" id="column-delete" hidden>Excluir coluna</button>
                 <button type="submit" class="btn btn--primary">Salvar</button>

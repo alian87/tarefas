@@ -31,15 +31,22 @@ class TaskController
         if (!Task::find($id)) {
             jsonError('Registro não encontrado.', 404);
         }
-        jsonSuccess(Task::update($id, getJsonBody()));
+        $task = Task::update($id, getJsonBody());
+        if ($task) {
+            Project::syncFinishedColumn((int) $task['project_id']);
+        }
+        jsonSuccess($task);
     }
 
     public static function complete(int $id): void
     {
-        if (!Task::find($id)) {
+        $existing = Task::find($id);
+        if (!$existing) {
             jsonError('Registro não encontrado.', 404);
         }
-        jsonSuccess(Task::complete($id));
+        $task = Task::complete($id);
+        Project::syncFinishedColumn((int) $existing['project_id']);
+        jsonSuccess($task);
     }
 
     public static function reorder(): void
@@ -61,9 +68,11 @@ class TaskController
 
     public static function destroy(int $id): void
     {
-        if (!Task::delete($id)) {
+        $task = Task::find($id);
+        if (!$task || !Task::delete($id)) {
             jsonError('Registro não encontrado.', 404);
         }
+        Project::syncFinishedColumn((int) $task['project_id']);
         jsonSuccess(null);
     }
 }

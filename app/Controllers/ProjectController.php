@@ -12,6 +12,9 @@ class ProjectController
         if (!Column::find($columnId)) {
             jsonError('Coluna não encontrada.', 404);
         }
+        if (Column::isFinished($columnId)) {
+            jsonError('Não é possível criar projetos em colunas de finalizados.');
+        }
 
         $project = Project::create($columnId, $name);
 

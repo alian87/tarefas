@@ -37,7 +37,9 @@ const ColumnsPage = {
                     <h3>${escapeHtml(col.name)}</h3>
                     <span class="column-card__meta">
                         ${col.project_count} projeto${col.project_count !== 1 ? 's' : ''}
-                        ${col.project_count > 0 ? '· visível no Kanban' : '· oculta no Kanban'}
+                        ${col.is_finished
+                            ? '· coluna de finalizados'
+                            : (col.project_count > 0 ? '· visível no Kanban' : '· oculta no Kanban')}
                     </span>
                 </div>
                 <div class="column-card__actions">
