@@ -3,7 +3,9 @@ const ColumnsPage = {
 
     async init() {
         ColumnModal.init({ onSaved: () => this.load() });
-        document.getElementById('btn-add-column').addEventListener('click', () => ColumnModal.open());
+        document.getElementById('btn-add-column').addEventListener('click', () => {
+            ColumnModal.open().catch(handleError);
+        });
         await this.load();
     },
 
@@ -49,7 +51,7 @@ const ColumnsPage = {
             `;
 
             card.querySelector('[data-action="edit"]').addEventListener('click', () => {
-                ColumnModal.open(col);
+                ColumnModal.open(col).catch(handleError);
             });
 
             card.querySelector('[data-action="delete"]').addEventListener('click', () => {

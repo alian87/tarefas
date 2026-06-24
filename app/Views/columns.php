@@ -30,7 +30,7 @@ ob_start();
             <input type="hidden" id="column-id">
             <label class="field">
                 <span>Nome</span>
-                <input type="text" id="column-name" required>
+                <select id="column-name" required></select>
             </label>
             <div class="field">
                 <span>Cor</span>

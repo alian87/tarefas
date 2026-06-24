@@ -26,4 +26,11 @@ define('PRESET_COLORS', [
     '#95A5A6', '#FF6B9D', '#6C5CE7', '#00B894',
 ]);
 
+define('PRESET_COLUMN_NAMES', [
+    'Em andamento',
+    'Próximos',
+    'Futuro',
+    'Finalizado',
+]);
+
 date_default_timezone_set('America/Sao_Paulo');

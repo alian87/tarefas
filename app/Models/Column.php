@@ -100,9 +100,27 @@ class Column
         return $result;
     }
 
+    public static function nameExists(string $name, ?int $excludeId = null): bool
+    {
+        $sql = 'SELECT COUNT(*) FROM columns WHERE LOWER(TRIM(name)) = LOWER(?)';
+        $params = [trim($name)];
+
+        if ($excludeId !== null) {
+            $sql .= ' AND id != ?';
+            $params[] = $excludeId;
+        }
+
+        $stmt = self::db()->prepare($sql);
+        $stmt->execute($params);
+        return (int) $stmt->fetchColumn() > 0;
+    }
+
     public static function create(string $name, string $color, bool $isFinished = false): array
     {
         $name = requireName($name);
+        if (self::nameExists($name)) {
+            jsonError('Já existe uma coluna com este nome.');
+        }
         $color = self::sanitizeColor($color);
 
         $stmt = self::db()->prepare('SELECT COALESCE(MAX(position), -1) + 1 FROM columns');
@@ -126,6 +144,9 @@ class Column
         $name = isset($data['name']) ? trim($data['name']) : $col['name'];
         if ($name === '') {
             jsonError('O nome é obrigatório.');
+        }
+        if (self::nameExists($name, $id)) {
+            jsonError('Já existe uma coluna com este nome.');
         }
 
         $color = isset($data['color']) ? self::sanitizeColor($data['color']) : $col['color'];

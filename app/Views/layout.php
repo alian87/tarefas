@@ -11,6 +11,7 @@
     <script>
         window.APP_BASE = <?= json_encode(BASE_URL) ?>;
         window.PRESET_COLORS = <?= json_encode(PRESET_COLORS) ?>;
+        window.PRESET_COLUMN_NAMES = <?= json_encode(PRESET_COLUMN_NAMES) ?>;
     </script>
 </head>
 <body>

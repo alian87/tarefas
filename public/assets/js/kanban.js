@@ -68,7 +68,7 @@ const Kanban = {
 
         el.querySelector('[data-action="edit-column"]').addEventListener('click', (e) => {
             e.stopPropagation();
-            ColumnModal.open(col);
+            ColumnModal.open(col).catch(handleError);
         });
 
         el.querySelector('[data-action="add-project"]').addEventListener('click', () => {
