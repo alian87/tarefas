@@ -186,6 +186,45 @@ class Project
         return true;
     }
 
+    public static function syncFinishedColumn(int $projectId): void
+    {
+        $project = self::find($projectId);
+        if (!$project || $project['archived_at'] !== null) {
+            return;
+        }
+
+        $stats = Task::statsForProject($projectId);
+        $column = Column::find((int) $project['column_id']);
+        $isInFinished = $column && Column::isFinished((int) $column['id']);
+
+        if ($stats['task_count'] > 0 && $stats['progress'] === 100 && !$isInFinished) {
+            $finishedColumnId = Column::getFinishedColumnId();
+            if ($finishedColumnId) {
+                self::moveToColumnEnd($projectId, $finishedColumnId);
+            }
+            return;
+        }
+
+        if ($stats['progress'] < 100 && $isInFinished) {
+            $activeColumnId = Column::getFirstActiveId();
+            if ($activeColumnId) {
+                self::moveToColumnEnd($projectId, $activeColumnId);
+            }
+        }
+    }
+
+    private static function moveToColumnEnd(int $projectId, int $columnId): void
+    {
+        $stmt = self::db()->prepare(
+            'SELECT COALESCE(MAX(position), -1) + 1 FROM projects WHERE column_id = ? AND archived_at IS NULL'
+        );
+        $stmt->execute([$columnId]);
+        $position = (int) $stmt->fetchColumn();
+
+        $stmt = self::db()->prepare('UPDATE projects SET column_id = ?, position = ? WHERE id = ?');
+        $stmt->execute([$columnId, $position, $projectId]);
+    }
+
     public static function moveAllToColumn(int $fromColumnId, int $toColumnId): void
     {
         $stmt = self::db()->prepare(

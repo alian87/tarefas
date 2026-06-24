@@ -8,6 +8,7 @@ ob_start();
         <button type="button" class="btn btn--primary" id="btn-add-project">+ Projeto</button>
         <a href="<?= url('/colunas') ?>" class="btn btn--ghost">Colunas</a>
         <a href="<?= url('/tarefas-padrao') ?>" class="btn btn--ghost">Tarefas Padrão</a>
+        <a href="<?= url('/finalizados') ?>" class="btn btn--ghost">Finalizados</a>
         <a href="<?= url('/arquivados') ?>" class="btn btn--ghost">Arquivados</a>
     </div>
 </header>
@@ -122,7 +123,7 @@ ob_start();
             <input type="hidden" id="column-id">
             <label class="field">
                 <span>Nome</span>
-                <input type="text" id="column-name" required>
+                <select id="column-name" required></select>
             </label>
             <div class="field">
                 <span>Cor</span>
@@ -133,6 +134,11 @@ ob_start();
                 </label>
                 <div class="color-preview" id="color-preview"></div>
             </div>
+            <label class="field field--checkbox">
+                <input type="checkbox" id="column-is-finished">
+                <span>Coluna de projetos finalizados</span>
+            </label>
+            <p class="field-hint">Projetos com todas as tarefas concluídas vão para esta coluna e aparecem na tela Finalizados.</p>
             <div class="modal__footer">
                 <button type="button" class="btn btn--danger" id="column-delete" hidden>Excluir coluna</button>
                 <button type="submit" class="btn btn--primary">Salvar</button>

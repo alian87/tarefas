@@ -21,6 +21,8 @@ class Database
             if ($isNew || !$stmt->fetch()) {
                 self::migrate();
             }
+
+            self::upgradeSchema();
         }
 
         return self::$instance;
@@ -35,5 +37,21 @@ class Database
             $sql = file_get_contents($file);
             self::$instance->exec($sql);
         }
+    }
+
+    private static function upgradeSchema(): void
+    {
+        self::ensureColumn('columns', 'is_finished', 'INTEGER NOT NULL DEFAULT 0');
+    }
+
+    private static function ensureColumn(string $table, string $column, string $definition): void
+    {
+        $stmt = self::$instance->query("PRAGMA table_info({$table})");
+        foreach ($stmt->fetchAll() as $col) {
+            if ($col['name'] === $column) {
+                return;
+            }
+        }
+        self::$instance->exec("ALTER TABLE {$table} ADD COLUMN {$column} {$definition}");
     }
 }

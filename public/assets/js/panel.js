@@ -2,8 +2,10 @@ const ProjectPanel = {
     panel: null,
     overlay: null,
     form: null,
+    onSaved: null,
 
-    init() {
+    init(options = {}) {
+        this.onSaved = options.onSaved || null;
         this.panel = document.getElementById('project-panel');
         this.overlay = document.getElementById('panel-overlay');
         this.form = document.getElementById('project-form');
@@ -25,19 +27,27 @@ const ProjectPanel = {
         });
     },
 
-    async populateColumnSelect(selectedId) {
+    async populateColumnSelect(selectedId, forEdit = false) {
         const columns = await API.getAllColumns();
-        if (!columns.length) {
-            showToast('Cadastre uma coluna antes de criar um projeto.', true);
+        const available = forEdit
+            ? columns.filter(c => !c.is_finished || c.id === selectedId)
+            : columns.filter(c => !c.is_finished);
+
+        if (!available.length) {
+            showToast(forEdit
+                ? 'Nenhuma coluna disponível para este projeto.'
+                : 'Cadastre uma coluna ativa antes de criar um projeto.', true);
             return false;
         }
 
         const select = document.getElementById('project-column-select');
-        select.innerHTML = columns.map(c =>
-            `<option value="${c.id}">${escapeHtml(c.name)}</option>`
+        select.innerHTML = available.map(c =>
+            `<option value="${c.id}">${escapeHtml(c.name)}${c.is_finished ? ' (finalizados)' : ''}</option>`
         ).join('');
 
-        const id = selectedId || columns[0].id;
+        const id = selectedId && available.some(c => c.id === selectedId)
+            ? selectedId
+            : available[0].id;
         select.value = id;
         document.getElementById('project-column-id').value = id;
         document.getElementById('project-column-field').hidden = false;
@@ -78,7 +88,7 @@ const ProjectPanel = {
     async openEdit(projectId) {
         try {
             const project = await API.getProject(projectId);
-            if (!await this.populateColumnSelect(project.column_id)) return;
+            if (!await this.populateColumnSelect(project.column_id, true)) return;
 
             document.getElementById('panel-title').textContent = 'Editar projeto';
             document.getElementById('project-id').value = project.id;
@@ -108,7 +118,7 @@ const ProjectPanel = {
                 try {
                     await API.deleteAttachment(att.id);
                     li.remove();
-                    await Kanban.load();
+                    await this.refresh();
                 } catch (err) {
                     handleError(err);
                 }
@@ -136,10 +146,10 @@ const ProjectPanel = {
                 li.querySelector('button').addEventListener('click', async () => {
                     await API.deleteAttachment(att.id);
                     li.remove();
-                    await Kanban.load();
+                    await this.refresh();
                 });
                 list.appendChild(li);
-                await Kanban.load();
+                await this.refresh();
             } catch (err) {
                 handleError(err);
             }
@@ -176,7 +186,7 @@ const ProjectPanel = {
                 }
                 showToast('Projeto criado.');
             }
-            await Kanban.load();
+            await this.refresh();
         } catch (err) {
             handleError(err);
         }
@@ -189,7 +199,7 @@ const ProjectPanel = {
             await API.archiveProject(id);
             showToast('Projeto arquivado.');
             this.close();
-            await Kanban.load();
+            await this.refresh();
         } catch (err) {
             handleError(err);
         }
@@ -202,9 +212,17 @@ const ProjectPanel = {
             await API.deleteProject(id);
             showToast('Projeto excluído.');
             this.close();
-            await Kanban.load();
+            await this.refresh();
         } catch (err) {
             handleError(err);
+        }
+    },
+
+    async refresh() {
+        if (this.onSaved) {
+            await this.onSaved();
+        } else if (typeof Kanban !== 'undefined' && document.getElementById('btn-add-project')) {
+            await Kanban.load();
         }
     },
 

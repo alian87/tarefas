@@ -66,5 +66,9 @@ function url(string $path = ''): string
 
 function asset(string $path): string
 {
-    return ASSET_URL . '/' . ltrim($path, '/');
+    $relative = ltrim($path, '/');
+    $fullPath = ROOT_PATH . '/public/assets/' . $relative;
+    $version = file_exists($fullPath) ? (string) filemtime($fullPath) : (string) time();
+
+    return ASSET_URL . '/' . $relative . '?v=' . $version;
 }

@@ -4,7 +4,12 @@ class ColumnController
 {
     public static function index(): void
     {
-        jsonSuccess(Column::allWithProjects(true));
+        jsonSuccess(Column::allWithProjects(true, false));
+    }
+
+    public static function finished(): void
+    {
+        jsonSuccess(Column::allWithProjects(true, true));
     }
 
     public static function all(): void
@@ -17,7 +22,8 @@ class ColumnController
         $body = getJsonBody();
         $name = $body['name'] ?? '';
         $color = $body['color'] ?? '#3498DB';
-        jsonSuccess(Column::create($name, $color), 201);
+        $isFinished = !empty($body['is_finished']);
+        jsonSuccess(Column::create($name, $color, $isFinished), 201);
     }
 
     public static function update(int $id): void
@@ -36,7 +42,7 @@ class ColumnController
             jsonError('Ordem inválida.');
         }
         Column::reorder($order);
-        jsonSuccess(Column::allWithProjects(true));
+        jsonSuccess(Column::allWithProjects(true, false));
     }
 
     public static function destroy(int $id): void

@@ -22,6 +22,11 @@ class Router
                 return;
             }
 
+            if ($uri === '/finalizados') {
+                PageController::finished();
+                return;
+            }
+
             if ($uri === '/colunas') {
                 PageController::columns();
                 return;
@@ -53,6 +58,8 @@ class Router
         // Columns
         if ($segments === ['columns', 'all'] && $method === 'GET') {
             ColumnController::all();
+        } elseif ($segments === ['columns', 'finished'] && $method === 'GET') {
+            ColumnController::finished();
         } elseif ($segments === ['columns'] && $method === 'GET') {
             ColumnController::index();
         } elseif ($segments === ['columns'] && $method === 'POST') {

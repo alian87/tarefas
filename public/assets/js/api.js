@@ -40,6 +40,7 @@ const API = {
     },
 
     getColumns() { return this.request('GET', '/api/columns'); },
+    getFinishedColumns() { return this.request('GET', '/api/columns/finished'); },
     getAllColumns() { return this.request('GET', '/api/columns/all'); },
     createColumn(data) { return this.request('POST', '/api/columns', data); },
     updateColumn(id, data) { return this.request('PATCH', `/api/columns/${id}`, data); },
